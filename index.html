@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>우리는 자원 순환 보안관! 올바른 분리배출 시뮬레이터</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts (DoHyeon & Gothic) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@300;400;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+    }
+    .title-font {
+      font-family: 'Do Hyeon', sans-serif;
+    }
+    /* Bounce Animation for Interactive Elements */
+    @keyframes gentle-bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    .bounce-hover:hover {
+      animation: gentle-bounce 1s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-green-50 to-emerald-100 min-h-screen flex flex-col justify-between text-slate-800">
+
+  <!-- Header -->
+  <header class="bg-white/80 backdrop-blur-md border-b border-emerald-100 sticky top-0 z-50 px-4 py-3 shadow-sm">
+    <div class="max-w-5xl mx-auto flex justify-between items-center">
+      <div class="flex items-center space-x-3">
+        <div class="bg-emerald-500 text-white p-2 rounded-xl shadow-md">
+          <i class="fa-solid fa-recycle text-xl"></i>
+        </div>
+        <div>
+          <h1 class="title-font text-2xl text-emerald-700 tracking-wide">자원 순환 보안관 훈련소</h1>
+          <p class="text-xs text-slate-500">가정과 선생님과 함께하는 올바른 분리배출 실천</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-2">
+        <button id="btn-guide" class="px-3 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg text-sm font-semibold transition" onclick="openModal('guide-modal')">
+          <i class="fa-solid fa-book-open mr-1"></i> 분리배출 4원칙
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl w-full mx-auto p-4 flex-grow flex flex-col justify-center">
+    
+    <!-- Game/Learning Center Container -->
+    <div class="bg-white/90 rounded-3xl shadow-xl p-6 border border-emerald-50 backdrop-blur-sm relative overflow-hidden">
+      
+      <!-- Eco Teacher Message Bar -->
+      <div class="flex items-start space-x-4 bg-emerald-50/70 p-4 rounded-2xl mb-6 border border-emerald-100">
+        <div class="w-12 h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center text-2xl flex-shrink-0 shadow-md">
+          👩‍🏫
+        </div>
+        <div>
+          <h4 class="font-bold text-emerald-800 text-sm">가정과 초록 쌤의 조언</h4>
+          <p id="teacher-bubble" class="text-sm text-slate-700 mt-1">
+            "안녕, 미래의 환경 지킴이들! 그냥 버리면 '쓰레기'가 되지만, 깨끗하게 비우고 분리해서 버리면 멋진 '자원'으로 다시 태어난단다. 아래 쓰레기를 터치해서 멋지게 재탄생시켜 보렴!"
+          </p>
+        </div>
+      </div>
+
+      <!-- Mode Selection / Stats -->
+      <div class="flex flex-wrap justify-between items-center gap-4 mb-6 border-b border-slate-100 pb-4">
+        <!-- Mode Badges -->
+        <div class="flex space-x-2">
+          <button id="btn-mode-learn" onclick="switchMode('learn')" class="px-4 py-2 rounded-full font-semibold text-sm transition shadow-sm bg-emerald-600 text-white">
+            <i class="fa-solid fa-graduation-cap mr-1"></i> 배움 모드
+          </button>
+          <button id="btn-mode-challenge" onclick="switchMode('challenge')" class="px-4 py-2 rounded-full font-semibold text-sm transition shadow-sm bg-slate-100 text-slate-600 hover:bg-slate-200">
+            <i class="fa-solid fa-circle-play mr-1"></i> 실전 챌린지
+          </button>
+        </div>
+
+        <!-- Scores and Timer (Dynamically shown/hidden or adapted) -->
+        <div class="flex items-center space-x-4">
+          <div class="bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg text-sm font-semibold flex items-center">
+            <span class="text-slate-500 mr-2">성공 자원:</span>
+            <span id="score-val" class="text-emerald-600 text-base font-bold">0</span>/5
+          </div>
+          <div id="challenge-timer-container" class="hidden bg-red-50 border border-red-200 px-3 py-1.5 rounded-lg text-sm font-semibold flex items-center text-red-600 animate-pulse">
+            <i class="fa-regular fa-clock mr-1.5"></i>
+            <span id="timer-val">30</span>초
+          </div>
+        </div>
+      </div>
+
+      <!-- MAIN WORKSPACE -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-[400px]">
+        
+        <!-- Left: Trash Presentation and Cleaning Actions (5 cols) -->
+        <div class="lg:col-span-5 flex flex-col justify-between bg-slate-50/50 p-5 rounded-2xl border border-slate-100 relative">
+          
+          <!-- Trash Card Display Area -->
+          <div class="flex-grow flex flex-col items-center justify-center py-6">
+            <div id="trash-card" class="bg-white p-6 rounded-2xl shadow-md border border-slate-200/60 max-w-[240px] w-full text-center transform transition-all duration-300 hover:scale-105">
+              <span id="trash-emoji" class="text-7xl block mb-3 filter drop-shadow">🥤</span>
+              <h3 id="trash-name" class="font-bold text-lg text-slate-800">일회용 플라스틱 컵</h3>
+              <p id="trash-status" class="text-xs font-semibold mt-2 px-2.5 py-1 rounded-full bg-red-50 text-red-600 inline-block">
+                ⚠️ 잔여 음료 있음, 홀더 장착됨
+              </p>
+            </div>
+          </div>
+
+          <!-- Interactive Actions Block -->
+          <div class="space-y-3">
+            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">선택한 쓰레기 가공하기 (4대 수칙 적용)</h4>
+            
+            <div class="grid grid-cols-2 gap-2">
+              <button id="action-empty" onclick="applyAction('empty')" class="p-2.5 bg-white border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 rounded-xl text-xs font-semibold flex flex-col items-center justify-center transition shadow-sm">
+                <span class="text-lg mb-1">🥤➡️💧</span>
+                비우기 & 헹구기
+              </button>
+              <button id="action-peel" onclick="applyAction('peel')" class="p-2.5 bg-white border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 rounded-xl text-xs font-semibold flex flex-col items-center justify-center transition shadow-sm">
+                <span class="text-lg mb-1">🏷️✂️</span>
+                라벨/이물질 제거
+              </button>
+              <button id="action-crush" onclick="applyAction('crush')" class="p-2.5 bg-white border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 rounded-xl text-xs font-semibold flex flex-col items-center justify-center transition shadow-sm">
+                <span class="text-lg mb-1">🔨💥</span>
+                찌그러트리기/접기
+              </button>
+              <button id="action-reset" onclick="resetTrashState()" class="p-2.5 bg-rose-50 border border-rose-100 text-rose-700 hover:bg-rose-100 rounded-xl text-xs font-semibold flex flex-col items-center justify-center transition">
+                <span class="text-lg mb-1">🔄</span>
+                다시 처음 상태로
+              </button>
+            </div>
+
+            <p class="text-[11px] text-slate-400 text-center mt-2">
+              * 쓰레기의 상태가 깨끗하게 준비되면 알맞은 분리배출함으로 보내세요!
+            </p>
+          </div>
+
+        </div>
+
+        <!-- Right: Sorting Bins (7 cols) -->
+        <div class="lg:col-span-7 flex flex-col justify-between">
+          
+          <div class="mb-4">
+            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-2">분리수거함을 골라 쏙 던져주세요!</span>
+            <!-- Hint Bar in Learning Mode -->
+            <div id="hint-box" class="bg-yellow-50 border border-yellow-100 p-3 rounded-xl text-xs text-yellow-800 flex items-center">
+              <span class="text-lg mr-2">💡</span>
+              <span id="hint-text">플라스틱 컵은 먼저 플라스틱 뚜껑과 컵을 비우고 헹군 다음, 슬리브(종이)를 분리해야 해요!</span>
+            </div>
+          </div>
+
+          <!-- Sorter Grid (3x2 Grid for Bins) -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            
+            <!-- Paper Bin -->
+            <button onclick="submitToBin('paper')" class="group p-4 bg-amber-50 hover:bg-amber-100 border-2 border-amber-200/50 hover:border-amber-400 rounded-2xl flex flex-col items-center text-center transition-all duration-300 bounce-hover shadow-sm">
+              <span class="text-4xl group-hover:scale-110 transition-transform">📦</span>
+              <span class="font-bold text-amber-900 text-sm mt-2">종이류</span>
+              <span class="text-[10px] text-amber-700 mt-1 px-2 py-0.5 bg-amber-200/50 rounded-full">신문, 종이컵, 상자</span>
+            </button>
+
+            <!-- Plastic Bin -->
+            <button onclick="submitToBin('plastic')" class="group p-4 bg-sky-50 hover:bg-sky-100 border-2 border-sky-200/50 hover:border-sky-400 rounded-2xl flex flex-col items-center text-center transition-all duration-300 bounce-hover shadow-sm">
+              <span class="text-4xl group-hover:scale-110 transition-transform">🧴</span>
+              <span class="font-bold text-sky-900 text-sm mt-2">플라스틱</span>
+              <span class="text-[10px] text-sky-700 mt-1 px-2 py-0.5 bg-sky-200/50 rounded-full">페트병, 요플레, 용기류</span>
+            </button>
+
+            <!-- Vinyl Bin -->
+            <button onclick="submitToBin('vinyl')" class="group p-4 bg-purple-50 hover:bg-purple-100 border-2 border-purple-200/50 hover:border-purple-400 rounded-2xl flex flex-col items-center text-center transition-all duration-300 bounce-hover shadow-sm">
+              <span class="text-4xl group-hover:scale-110 transition-transform">🛍️</span>
+              <span class="font-bold text-purple-900 text-sm mt-2">비닐류</span>
+              <span class="text-[10px] text-purple-700 mt-1 px-2 py-0.5 bg-purple-200/50 rounded-full">라면봉지, 과자봉지</span>
+            </button>
+
+            <!-- Glass Bin -->
+            <button onclick="submitToBin('glass')" class="group p-4 bg-teal-50 hover:bg-teal-100 border-2 border-teal-200/50 hover:border-teal-400 rounded-2xl flex flex-col items-center text-center transition-all duration-300 bounce-hover shadow-sm">
+              <span class="text-4xl group-hover:scale-110 transition-transform">🍾</span>
+              <span class="font-bold text-teal-900 text-sm mt-2">유리병</span>
+              <span class="text-[10px] text-teal-700 mt-1 px-2 py-0.5 bg-teal-200/50 rounded-full">음료수병, 잼병</span>
+            </button>
+
+            <!-- Can Bin -->
+            <button onclick="submitToBin('can')" class="group p-4 bg-slate-100 hover:bg-slate-200 border-2 border-slate-300/50 hover:border-slate-500 rounded-2xl flex flex-col items-center text-center transition-all duration-300 bounce-hover shadow-sm">
+              <span class="text-4xl group-hover:scale-110 transition-transform">🥫</span>
+              <span class="font-bold text-slate-800 text-sm mt-2">캔류 / 고철</span>
+              <span class="text-[10px] text-slate-600 mt-1 px-2 py-0.5 bg-slate-200 rounded-full">음료캔, 통조림캔</span>
+            </button>
+
+            <!-- General Waste Bin -->
+            <button onclick="submitToBin('general')" class="group p-4 bg-stone-100 hover:bg-stone-200 border-2 border-stone-300/50 hover:border-stone-500 rounded-2xl flex flex-col items-center text-center transition-all duration-300 bounce-hover shadow-sm">
+              <span class="text-4xl group-hover:scale-110 transition-transform">🗑️</span>
+              <span class="font-bold text-stone-800 text-sm mt-2">일반 쓰레기</span>
+              <span class="text-[10px] text-stone-600 mt-1 px-2 py-0.5 bg-stone-200 rounded-full">씻어도 오염된 것, 뼈</span>
+            </button>
+
+          </div>
+
+          <!-- Bottom Status Alert Message Box -->
+          <div id="status-toast" class="mt-4 p-4 rounded-xl text-sm flex items-center justify-between transition-all duration-300 scale-95 opacity-0 pointer-events-none">
+            <div class="flex items-center space-x-2">
+              <span id="toast-icon" class="text-xl">⚠️</span>
+              <span id="toast-message" class="font-medium">알림 메시지 구역</span>
+            </div>
+            <button onclick="closeToast()" class="text-slate-400 hover:text-slate-600">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Eco Facts / Summary under Sorter -->
+    <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center space-x-3">
+        <span class="text-2xl">🌱</span>
+        <div>
+          <h5 class="font-bold text-slate-700 text-xs">자원 회수율 올리기</h5>
+          <p class="text-[11px] text-slate-500 mt-0.5">이물질을 완벽히 헹구어 내면 재활용 등급이 엄청나게 올라가요.</p>
+        </div>
+      </div>
+      <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center space-x-3">
+        <span class="text-2xl">🏷️</span>
+        <div>
+          <h5 class="font-bold text-slate-700 text-xs">라벨은 떼어내기</h5>
+          <p class="text-[11px] text-slate-500 mt-0.5">페트병의 비닐 라벨은 비닐류로 따로 모으는 것이 진짜 분리수거!</p>
+        </div>
+      </div>
+      <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center space-x-3">
+        <span class="text-2xl">📦</span>
+        <div>
+          <h5 class="font-bold text-slate-700 text-xs">택배 박스 테이프 제거</h5>
+          <p class="text-[11px] text-slate-500 mt-0.5">상자의 비닐 테이프와 운송장은 꼭 떼서 일반쓰레기로 버려요.</p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-slate-800 text-slate-400 text-xs py-4 text-center mt-12 border-t border-slate-700">
+    <div class="max-w-5xl mx-auto px-4">
+      <p class="font-semibold text-slate-300">🏫 가정과 수업 보조 자료 - 초록지구 지킴이 프로젝트</p>
+      <p class="mt-1 text-slate-500">본 시뮬레이터는 교실에서 학생들과 편리한 자원순환 분리배출 훈련을 돕기 위해 설계되었습니다.</p>
+    </div>
+  </footer>
+
+  <!-- MODALS -->
+
+  <!-- 1. Guide Modal (분리배출 4원칙 안내) -->
+  <div id="guide-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 flex flex-col max-h-[90vh]">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
+        <h3 class="title-font text-2xl text-emerald-700"><i class="fa-solid fa-leaf mr-1.5"></i> 꼭 지켜요! 분리배출 4대 원칙</h3>
+        <button onclick="closeModal('guide-modal')" class="text-slate-400 hover:text-slate-600 text-lg">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="space-y-4 overflow-y-auto pr-1 flex-grow">
+        <!-- Principle 1 -->
+        <div class="flex items-start space-x-3 bg-red-50 p-3 rounded-2xl">
+          <span class="text-2xl bg-white w-10 h-10 rounded-xl flex items-center justify-center shadow-sm">1️⃣</span>
+          <div>
+            <h4 class="font-bold text-red-900 text-sm">비운다 (Empty)</h4>
+            <p class="text-xs text-red-700 mt-0.5">용기 안의 소스, 음료 등 잔여물은 깨끗하게 털어 비워 주세요.</p>
+          </div>
+        </div>
+        <!-- Principle 2 -->
+        <div class="flex items-start space-x-3 bg-sky-50 p-3 rounded-2xl">
+          <span class="text-2xl bg-white w-10 h-10 rounded-xl flex items-center justify-center shadow-sm">2️⃣</span>
+          <div>
+            <h4 class="font-bold text-sky-900 text-sm">헹군다 (Rinse)</h4>
+            <p class="text-xs text-sky-700 mt-0.5">컵이나 페트병 내부의 이물질을 깨끗이 물로 헹궈 줍니다.</p>
+          </div>
+        </div>
+        <!-- Principle 3 -->
+        <div class="flex items-start space-x-3 bg-amber-50 p-3 rounded-2xl">
+          <span class="text-2xl bg-white w-10 h-10 rounded-xl flex items-center justify-center shadow-sm">3️⃣</span>
+          <div>
+            <h4 class="font-bold text-amber-900 text-sm">분리한다 (Separate)</h4>
+            <p class="text-xs text-amber-700 mt-0.5">상자의 택배 테이프, 페트병의 라벨 등 재질이 다른 요소는 완전히 분리해요.</p>
+          </div>
+        </div>
+        <!-- Principle 4 -->
+        <div class="flex items-start space-x-3 bg-emerald-50 p-3 rounded-2xl">
+          <span class="text-2xl bg-white w-10 h-10 rounded-xl flex items-center justify-center shadow-sm">4️⃣</span>
+          <div>
+            <h4 class="font-bold text-emerald-900 text-sm">섞지 않는다 (Don't Mix)</h4>
+            <p class="text-xs text-emerald-700 mt-0.5">종이는 종이끼리, 캔은 캔끼리! 혼합 배출하면 재활용할 수가 없어요.</p>
+          </div>
+        </div>
+      </div>
+      <button onclick="closeModal('guide-modal')" class="w-full py-3 mt-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold transition">
+        확인하고 지키겠습니다!
+      </button>
+    </div>
+  </div>
+
+  <!-- 2. Result Success Celebration Modal (자원 재탄생 연출) -->
+  <div id="success-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[100] flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border border-slate-100 flex flex-col items-center">
+      <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-5xl mb-4 animate-bounce">
+        🌟
+      </div>
+      <h3 class="title-font text-2xl text-slate-800 mb-1">와아! 훌륭한 자원 순환 성공!</h3>
+      <p id="re-creation-title" class="text-emerald-600 font-bold text-lg mb-4">페트병 ➡️ 새 운동복</p>
+      
+      <div class="bg-slate-50 border border-slate-100 rounded-2xl p-4 w-full mb-6">
+        <p id="re-creation-desc" class="text-xs text-slate-600 leading-relaxed">
+          "여러분이 껍질을 떼고 깨끗이 헹군 페트병은 고품질 재생 섬유로 다시 뽑혀, 멋진 친환경 운동복과 유니폼으로 완전히 새롭게 탄생했답니다!"
+        </p>
+      </div>
+
+      <button id="success-next-btn" onclick="nextRound()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold transition">
+        다음 자원 살려내기
+      </button>
+    </div>
+  </div>
+
+  <!-- 3. Final Score Summary Modal -->
+  <div id="final-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border border-slate-100 flex flex-col items-center">
+      <div id="final-medal" class="text-6xl mb-4">🏆</div>
+      <h3 class="title-font text-2xl text-slate-800 mb-1">챌린지 최종 결과!</h3>
+      <p id="final-eval" class="text-emerald-600 font-bold text-lg mb-4">지구를 지킨 초록 보안관 등극!</p>
+      
+      <div class="bg-slate-50 border border-slate-100 rounded-2xl p-4 w-full mb-6 space-y-2">
+        <p class="text-xs text-slate-500">순환 성공 자원</p>
+        <p class="text-3xl font-extrabold text-emerald-600 title-font"><span id="final-success-count">0</span> / 5</p>
+        <p id="final-desc" class="text-xs text-slate-600 pt-2 leading-relaxed border-t border-slate-200">
+          모든 쓰레기를 훌륭하게 분리배출 하였습니다. 학교와 가정에서도 훌륭한 실천을 약속해요!
+        </p>
+      </div>
+
+      <div class="flex space-x-2 w-full">
+        <button onclick="switchMode('learn')" class="w-1/2 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition">
+          복습하러 가기
+        </button>
+        <button onclick="restartChallenge()" class="w-1/2 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold transition">
+          다시 도전하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sound/Haptic Mock Function for interactive feel -->
+  <script>
+    // System Variables
+    let currentMode = 'learn'; // 'learn' or 'challenge'
+    let score = 0;
+    let roundIndex = 0;
+    let timerInterval = null;
+    let timeLeft = 30;
+    
+    // Dataset of Recyclables/Waste
+    const trashDatabase = [
+      {
+        id: "pet_bottle",
+        name: "투명 생수 페트병",
+        initialEmoji: "🍼",
+        currentEmoji: "🍼",
+        description: "비닐 라벨이 씌워져 있고 안에 마시다 만 물이 남아있어요.",
+        hints: "플라스틱 투명 페트병은 고품질 재생 섬유의 원료입니다. 반드시 속을 '비우고 헹군' 후, 외부 '라벨(비닐류)'을 떼어낸 뒤 찌그러뜨려서 배출해야 합니다.",
+        correctBin: "plastic",
+        status: "⚠️ 음료 남아있음, 라벨 붙어있음",
+        state: { emptied: false, peeled: false, crushed: false },
+        requirements: { empty: true, peel: true }, // must be empty and peeled to get max credit/success
+        rebornTitle: "생수 페트병 ➡️ 친환경 플리스(Fleece) 아우터",
+        rebornDesc: "깨끗하게 배출된 투명 페트병은 고품질 리사이클 원사로 가공되어, 가볍고 따뜻한 친환경 점퍼나 백팩으로 완전히 새롭게 탄생했습니다!"
+      },
+      {
+        id: "delivery_box",
+        name: "택배 박스",
+        initialEmoji: "📦",
+        currentEmoji: "📦",
+        description: "비닐 테이프와 종이 송장 스티커가 붙어있는 상자입니다.",
+        hints: "종이상자는 훌륭한 재생지 원료입니다. 다만 물이나 테이프는 방해가 돼요. 반드시 '송장'과 '테이프'를 제거하고 완전히 납작하게 눌러 배출하세요.",
+        correctBin: "paper",
+        status: "⚠️ 택배테이프, 운송장스티커 부착됨",
+        state: { emptied: false, peeled: false, crushed: false },
+        requirements: { peel: true, crush: true },
+        rebornTitle: "택배 골판지 박스 ➡️ 100% 친환경 재생 크래프트지 상자",
+        rebornDesc: "이물질이 완벽히 정돈되어 물에 잘 풀리는 종이 상자는 다시 펄프화되어, 물건을 안전하게 지키는 튼튼한 재생 패키지 박스로 거듭났습니다!"
+      },
+      {
+        id: "soda_can",
+        name: "콜라 알루미늄 캔",
+        initialEmoji: "🥤",
+        currentEmoji: "🥤",
+        description: "내부에 찐득한 잔여 음료가 남았고, 플라스틱 빨대가 꽂혀 있어요.",
+        hints: "캔류는 금속 자원입니다. 철과 알루미늄을 구분해 내며 녹여서 재활용합니다. 빨대는 일반쓰레기로 분리하고, 캔 속의 단물을 물로 한 번 흔들어 헹군 다음 버려주세요.",
+        correctBin: "can",
+        status: "⚠️ 빨대 꽂혀있음, 내부 음료수 고여있음",
+        state: { emptied: false, peeled: false, crushed: false },
+        requirements: { empty: true, peel: true }, // peel here represents taking off the straw
+        rebornTitle: "음료 캔 ➡️ 새로운 자동차 바퀴용 부품 및 알루미늄 프로파일",
+        rebornDesc: "깨끗하게 모인 알루미늄 캔은 용광로에서 정련되어 순수한 금속 원자재로 귀환했습니다. 이는 가볍고 단단한 산업용 프로필과 자전거 부품이 됩니다!"
+      },
+      {
+        id: "pizza_box",
+        name: "치즈와 오염이 가득 묻은 피자 상자",
+        initialEmoji: "🍕",
+        currentEmoji: "🍕",
+        description: "피자 치즈 찌꺼기가 상자 안쪽 바닥에 심하게 묻어있고 기름이 흥건해요.",
+        hints: "종이라도 씻어낼 수 없는 기름때나 음식물(빨간 양념, 소스 등)이 깊게 스며든 경우는 재활용 시 종이를 녹이는 펄프 공정을 완전히 망쳐버려요. 아쉽지만 일반쓰레기로 버려야 합니다.",
+        correctBin: "general",
+        status: "⚠️ 기름때와 치즈가 눌어붙은 상태",
+        state: { emptied: false, peeled: false, crushed: false },
+        requirements: {}, // can go directly to general waste because it's non-recyclable
+        rebornTitle: "오염된 피자 박스 ➡️ 일반쓰레기로 소각 후 에너지 회수",
+        rebornDesc: "오염된 종이는 자원으로 바로 순환할 수 없어서 안전하게 소각 시설로 보내졌어요. 비록 다시 종이가 되지는 못했지만, 친환경 열 발전 에너지의 원동력으로 전환되었습니다."
+      },
+      {
+        id: "snack_vinyl",
+        name: "바삭바삭 과자 비닐 봉지",
+        initialEmoji: "🛍️",
+        currentEmoji: "🛍️",
+        description: "안에 과자 부스러기 잔여물이 가득해요.",
+        hints: "라면이나 과자 봉지는 열가소성 비닐류입니다. 부스러기 같은 이물질이 있다면 탈탈 비운 후, 부피를 적당히 줄여 비닐류 전용 수거함에 모아주세요.",
+        correctBin: "vinyl",
+        status: "⚠️ 과자 부스러기 가득함",
+        state: { emptied: false, peeled: false, crushed: false },
+        requirements: { empty: true },
+        rebornTitle: "과자 봉지 ➡️ 시멘트 공장 대체 고형 연료(SRF) 혹은 플라스틱 화분",
+        rebornDesc: "깨끗하게 정돈되어 배출된 비닐은 열에너지를 만드는 친환경 고형연료 혹은 고온 공정 가공을 거쳐 단단한 건축 자재와 정원용 화분으로 순환됩니다!"
+      }
+    ];
+
+    let activeTrash = null;
+
+    // Window Load Init
+    window.onload = function() {
+      switchMode('learn');
+    };
+
+    // Open/Close Modals
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // Swapping game mode
+    function switchMode(mode) {
+      currentMode = mode;
+      score = 0;
+      roundIndex = 0;
+      clearInterval(timerInterval);
+
+      const btnLearn = document.getElementById('btn-mode-learn');
+      const btnChallenge = document.getElementById('btn-mode-challenge');
+      const timerContainer = document.getElementById('challenge-timer-container');
+      const hintBox = document.getElementById('hint-box');
+
+      if (mode === 'learn') {
+        btnLearn.className = "px-4 py-2 rounded-full font-semibold text-sm transition shadow-sm bg-emerald-600 text-white";
+        btnChallenge.className = "px-4 py-2 rounded-full font-semibold text-sm transition shadow-sm bg-slate-100 text-slate-600 hover:bg-slate-200";
+        timerContainer.classList.add('hidden');
+        hintBox.classList.remove('hidden');
+        updateTeacherSpeech("안녕! 배움 모드에서는 천천히 힌트를 보면서 자원 순환의 원리를 익힐 수 있단다. 준비가 되면 실전 챌린지에 도전해봐!");
+      } else {
+        btnChallenge.className = "px-4 py-2 rounded-full font-semibold text-sm transition shadow-sm bg-emerald-600 text-white";
+        btnLearn.className = "px-4 py-2 rounded-full font-semibold text-sm transition shadow-sm bg-slate-100 text-slate-600 hover:bg-slate-200";
+        timerContainer.classList.remove('hidden');
+        hintBox.classList.add('hidden'); // No easy hints in challenge mode!
+        updateTeacherSpeech("실전 챌린지 시작! 30초 안에 5가지 자원을 신속하고 정확하게 올바른 상태로 만들어 배출해보렴!");
+        startChallengeTimer();
+      }
+
+      loadTrashRound();
+      closeModal('final-modal');
+    }
+
+    // Loading Current Item
+    function loadTrashRound() {
+      // Copy trash data to avoid mutating original source permanently
+      activeTrash = JSON.parse(JSON.stringify(trashDatabase[roundIndex]));
+      
+      document.getElementById('score-val').innerText = score;
+      
+      renderTrashCard();
+      
+      if (currentMode === 'learn') {
+        document.getElementById('hint-text').innerText = activeTrash.hints;
+      }
+    }
+
+    // Refresh Card State UI
+    function renderTrashCard() {
+      const card = document.getElementById('trash-card');
+      const emojiEl = document.getElementById('trash-emoji');
+      const nameEl = document.getElementById('trash-name');
+      const statusEl = document.getElementById('trash-status');
+
+      emojiEl.innerText = activeTrash.currentEmoji;
+      nameEl.innerText = activeTrash.name;
+
+      // Make dynamic text depending on current actions performed
+      let statusText = "";
+      let classes = "";
+
+      // Evaluation of requirements remaining
+      const reqs = [];
+      if (activeTrash.requirements.empty && !activeTrash.state.emptied) reqs.push("이물질 있음");
+      if (activeTrash.requirements.peel && !activeTrash.state.peeled) {
+        if (activeTrash.id === 'delivery_box') reqs.push("테이프/송장 붙어있음");
+        else if (activeTrash.id === 'soda_can') reqs.push("빨대 꽂혀있음");
+        else reqs.push("라벨 붙어있음");
+      }
+      if (activeTrash.requirements.crush && !activeTrash.state.crushed) reqs.push("부피 큼 (찌그러트리기 필요)");
+
+      if (reqs.length > 0) {
+        statusText = `⚠️ 준비 안 됨 (${reqs.join(', ')})`;
+        classes = "text-xs font-semibold mt-2 px-2.5 py-1 rounded-full bg-red-50 text-red-600 inline-block";
+      } else {
+        statusText = "✨ 준비 완료! 훌륭히 손질됨";
+        classes = "text-xs font-semibold mt-2 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 inline-block animate-bounce";
+      }
+
+      // Special case for pizza box which can go directly to general waste
+      if (activeTrash.id === 'pizza_box') {
+        statusText = "❗ 오염이 심해 재활용이 불가능한 상태";
+        classes = "text-xs font-semibold mt-2 px-2.5 py-1 rounded-full bg-orange-100 text-orange-700 inline-block";
+      }
+
+      statusEl.innerText = statusText;
+      statusEl.className = classes;
+    }
+
+    // Triggering interactive actions
+    function applyAction(actionType) {
+      if (!activeTrash) return;
+
+      if (actionType === 'empty') {
+        activeTrash.state.emptied = true;
+        // visual response inside state representation
+        if (activeTrash.id === 'pet_bottle') {
+          activeTrash.currentEmoji = "🍾"; // lighter container
+          showToast("💦 속을 깨끗하게 털어내고 헹구었습니다!", "success");
+        } else if (activeTrash.id === 'soda_can') {
+          showToast("💦 끈적한 음료 잔여물을 물로 완벽히 헹궜습니다!", "success");
+        } else if (activeTrash.id === 'snack_vinyl') {
+          showToast("✨ 과자 부스러기를 탈탈 털어냈습니다!", "success");
+        } else {
+          showToast("🧹 깨끗하게 속을 청소하고 비워냈습니다.", "info");
+        }
+      }
+
+      else if (actionType === 'peel') {
+        activeTrash.state.peeled = true;
+        if (activeTrash.id === 'pet_bottle') {
+          showToast("🏷️ 접착제 없이 투명한 페트병 라벨을 깔끔히 분리했습니다!", "success");
+        } else if (activeTrash.id === 'delivery_box') {
+          showToast("📦 비닐 박스테이프와 운송장 스티커를 전부 때어냈습니다!", "success");
+        } else if (activeTrash.id === 'soda_can') {
+          showToast("🥤 빨대를 분리하여 플라스틱으로 처리할 준비를 마쳤습니다!", "success");
+        } else {
+          showToast("🏷️ 다른 재질의 라벨 및 부속물을 깔끔히 제거했습니다.", "info");
+        }
+      }
+
+      else if (actionType === 'crush') {
+        activeTrash.state.crushed = true;
+        if (activeTrash.id === 'delivery_box') {
+          showToast("🔨 두꺼운 골판지 박스를 평평하게 부수고 완전히 접었습니다!", "success");
+        } else {
+          showToast("🔨 부피를 줄이기 위해 발로 밟아 납작하게 찌그러트렸습니다!", "success");
+        }
+      }
+
+      renderTrashCard();
+    }
+
+    // Reset current trash card to original dirty state
+    function resetTrashState() {
+      activeTrash = JSON.parse(JSON.stringify(trashDatabase[roundIndex]));
+      renderTrashCard();
+      showToast("🔄 쓰레기가 원래 이물질 가득한 모습으로 초기화되었습니다.", "info");
+    }
+
+    // Submit Action to Specific Recycling Bin
+    function submitToBin(binName) {
+      if (!activeTrash) return;
+
+      // 1. Is the trash sorted to the CORRECT bin?
+      if (activeTrash.correctBin !== binName) {
+        showToast(`❌ 아쉽습니다! ${getBinKoreanName(binName)}이(가) 아니라, 올바른 보관함은 [${getBinKoreanName(activeTrash.correctBin)}]입니다!`, "error");
+        updateTeacherSpeech(`"아이쿠! ${activeTrash.name}은(는) 가공하더라도 [${getBinKoreanName(activeTrash.correctBin)}]에 수거해야 공장에서 올바르게 소화할 수 있단다."`);
+        return;
+      }
+
+      // 2. Are the required pre-cleaning rules followed?
+      const unmetReqs = [];
+      if (activeTrash.requirements.empty && !activeTrash.state.emptied) {
+        unmetReqs.push("이물질 비우기");
+      }
+      if (activeTrash.requirements.peel && !activeTrash.state.peeled) {
+        if (activeTrash.id === 'delivery_box') unmetReqs.push("테이프 및 송장 스티커 완벽 분리");
+        else if (activeTrash.id === 'soda_can') unmetReqs.push("빨대 분리");
+        else unmetReqs.push("비닐 라벨 분리");
+      }
+      if (activeTrash.requirements.crush && !activeTrash.state.crushed) {
+        unmetReqs.push("부피 줄이기(찌그러트리기)");
+      }
+
+      if (unmetReqs.length > 0) {
+        showToast(`⚠️ 정렬은 맞았지만 전처리 부족! (${unmetReqs.join(', ')})를 먼저 해야 자원이 살아요!`, "warning");
+        updateTeacherSpeech(`"버리는 장소는 아주 잘 찾았어! 하지만 그냥 버리면 공장의 기계가 고장 나거나 다른 자원까지 상하게 하니 꼭 '비우기, 라벨 떼기'를 완성하고 넣어주렴!"`);
+        return;
+      }
+
+      // Success Path! Celebrate Resource Re-Creation
+      score++;
+      document.getElementById('score-val').innerText = score;
+
+      // Setup and open celebration modal
+      document.getElementById('re-creation-title').innerText = activeTrash.rebornTitle;
+      document.getElementById('re-creation-desc').innerText = activeTrash.rebornDesc;
+      
+      // Customize modal CTA based on round status
+      const nextBtn = document.getElementById('success-next-btn');
+      if (roundIndex === trashDatabase.length - 1) {
+        nextBtn.innerText = "챌린지 완료! 성과 보기";
+      } else {
+        nextBtn.innerText = "다음 자원 살려내기";
+      }
+
+      openModal('success-modal');
+    }
+
+    // Process next item or trigger final results
+    function nextRound() {
+      closeModal('success-modal');
+      
+      if (roundIndex < trashDatabase.length - 1) {
+        roundIndex++;
+        loadTrashRound();
+        updateTeacherSpeech(`"우와, 이전 자원을 정말 훌륭하게 살렸어! 다음 미션도 안전하고 멋지게 수행해보자!"`);
+      } else {
+        // Complete Game Suite
+        endGameSession();
+      }
+    }
+
+    // Sorter Game Ends
+    function endGameSession() {
+      clearInterval(timerInterval);
+      
+      // Setup Final Modal Elements
+      document.getElementById('final-success-count').innerText = score;
+      
+      let title = "";
+      let desc = "";
+      let medal = "🏆";
+
+      if (score === 5) {
+        title = "지구를 살린 자원 순환 챔피언!";
+        desc = "모든 자원을 100점 완벽 수준으로 실천하여 재탄생시켰습니다! 여러분과 같은 지킴이가 있어 지구의 온도가 1도 낮아질 수 있었답니다. 학교와 가정에서도 최고 보안관이 되어 주세요!";
+        medal = "👑";
+      } else if (score >= 3) {
+        title = "듬직한 초록 지구 수호 보안관";
+        desc = "대부분의 쓰레기를 귀중한 자원으로 돌려놓는 데 성공했습니다! 미흡했던 부분은 배움 모드를 통해 꼼꼼하게 다시 복습해보세요.";
+        medal = "🥈";
+      } else {
+        title = "새내기 지구 훈련병";
+        desc = "아직 올바른 실천 4원칙이 어렵나요? 걱정 마세요. 처음엔 헷갈릴 수 있어요! 교과서와 아래 팁을 정독하고 배움 모드에서 다시 차근차근 실습해보면 정복할 수 있습니다!";
+        medal = "🌱";
+      }
+
+      document.getElementById('final-eval').innerText = title;
+      document.getElementById('final-desc').innerText = desc;
+      document.getElementById('final-medal').innerText = medal;
+
+      openModal('final-modal');
+    }
+
+    // Helper translation string
+    function getBinKoreanName(code) {
+      const names = {
+        paper: "종이류",
+        plastic: "플라스틱",
+        vinyl: "비닐류",
+        glass: "유리병",
+        can: "캔류/고철",
+        general: "일반 쓰레기"
+      };
+      return names[code] || "지정수거함";
+    }
+
+    // Custom non-alert interactive toasts
+    function showToast(message, type = "info") {
+      const toast = document.getElementById('status-toast');
+      const icon = document.getElementById('toast-icon');
+      const msg = document.getElementById('toast-message');
+
+      msg.innerText = message;
+      
+      // Color adjustment based on type
+      toast.className = "mt-4 p-4 rounded-xl text-sm flex items-center justify-between transition-all duration-300 scale-100 opacity-100 pointer-events-auto ";
+      
+      if (type === 'success') {
+        toast.className += "bg-emerald-50 text-emerald-800 border border-emerald-200";
+        icon.innerText = "✅";
+      } else if (type === 'warning') {
+        toast.className += "bg-amber-50 text-amber-800 border border-amber-200 animate-shake";
+        icon.innerText = "⚠️";
+      } else if (type === 'error') {
+        toast.className += "bg-rose-50 text-rose-800 border border-rose-200";
+        icon.innerText = "❌";
+      } else {
+        toast.className += "bg-slate-50 text-slate-800 border border-slate-200";
+        icon.innerText = "ℹ️";
+      }
+
+      // Self fade-out after 4 seconds
+      setTimeout(() => {
+        closeToast();
+      }, 5000);
+    }
+
+    function closeToast() {
+      const toast = document.getElementById('status-toast');
+      toast.className = "mt-4 p-4 rounded-xl text-sm flex items-center justify-between transition-all duration-300 scale-95 opacity-0 pointer-events-none";
+    }
+
+    function updateTeacherSpeech(text) {
+      document.getElementById('teacher-bubble').innerText = text;
+    }
+
+    // Challenge Mode Countdown Timer
+    function startChallengeTimer() {
+      timeLeft = 45; // Generous 45 seconds to operate 5 items comfortably for classroom pace
+      document.getElementById('timer-val').innerText = timeLeft;
+
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        document.getElementById('timer-val').innerText = timeLeft;
+
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          showToast("⏰ 타임아웃! 약속된 환경 정화 시간이 모두 소모되었습니다.", "error");
+          endGameSession();
+        }
+      }, 1000);
+    }
+
+    // Challenge Mode restart trigger
+    function restartChallenge() {
+      switchMode('challenge');
+    }
+  </script>
+
+</body>
+</html>
